@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Critics' Club — Teacher Moderation Desk</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-[#F8FAFC] text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <div id="app-header"></div>
+
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        
+        <!-- Écran de connexion PocketBase Superuser -->
+        <div id="teacher-lock-screen" class="max-w-md mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 text-center mt-4">
+            <div class="w-14 h-14 rounded-2xl bg-slate-900 text-white flex items-center justify-center mx-auto mb-4 shadow-sm">
+                <i data-lucide="lock" class="w-7 h-7"></i>
+            </div>
+            <h1 class="font-display font-extrabold text-2xl text-slate-900">Teacher Moderation Desk</h1>
+            <p class="text-sm text-slate-600 mt-2">
+                Sign in with your PocketBase administrator email and password to unlock confidential student identities.
+            </p>
+
+            <form onsubmit="unlockTeacherSpace(event)" class="mt-6 space-y-3.5 text-left">
+                <div>
+                    <label for="teacher-email-input" class="block text-xs font-bold text-slate-700 mb-1">PocketBase Admin Email</label>
+                    <input type="text" id="teacher-email-input" required autocomplete="email" placeholder="admin@example.com" class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-300 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label for="teacher-password-input" class="block text-xs font-bold text-slate-700 mb-1">Password</label>
+                    <input type="password" id="teacher-password-input" autocomplete="current-password" placeholder="••••••••••" class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-300 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <button type="submit" id="teacher-login-btn" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white font-semibold text-sm transition-colors mt-2">
+                    Unlock Dashboard
+                </button>
+            </form>
+        </div>
+
+        <!-- Tableau de bord déverrouillé -->
+        <div id="teacher-dashboard" class="hidden space-y-6">
+            <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-xs font-bold">PocketBase Connected</span>
+                        <span class="text-xs text-slate-500">Confidential identities unlocked</span>
+                    </div>
+                    <h1 class="font-display font-extrabold text-2xl text-slate-900 mt-1">Proofreading & Moderation</h1>
+                </div>
+                <button type="button" onclick="lockTeacherSpace()" class="self-start sm:self-auto px-3.5 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-semibold flex items-center gap-1.5">
+                    <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Lock Desk
+                </button>
+            </div>
+
+            <!-- Gestion de la semaine en cours -->
+            <div class="bg-slate-900 text-white p-5 rounded-2xl shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="space-y-1">
+                    <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-300">
+                        <i data-lucide="calendar-days" class="w-4 h-4"></i> Active Weekly Edition
+                    </div>
+                    <p class="text-xs text-slate-300">
+                        New student reviews are tagged with this edition. Start a new week whenever you want to reset the weekly race.
+                    </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <input type="text" id="teacher-week-input" onchange="updateCurrentWeekLabel(this.value)" class="px-3.5 py-2 rounded-xl bg-white/10 border border-white/20 text-white text-xs sm:text-sm font-bold w-40 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                    <button type="button" onclick="advanceToNextWeek()" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs sm:text-sm flex items-center gap-1.5 transition-colors">
+                        <i data-lucide="fast-forward" class="w-4 h-4"></i> Start Next Week
+                    </button>
+                </div>
+            </div>
+
+            <!-- Sous-onglets & Filtre par classe -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
+                <div class="flex items-center gap-2">
+                    <button type="button" id="subtab-pending" onclick="switchTeacherSubtab('pending')" class="px-4 py-2 rounded-xl text-sm font-semibold bg-amber-500 text-white shadow-xs flex items-center gap-2">
+                        <i data-lucide="clock" class="w-4 h-4"></i>
+                        Pending Review
+                        <span id="teacher-pending-count" class="px-2 py-0.5 rounded-full bg-white/20 text-white text-xs">0</span>
+                    </button>
+                    <button type="button" id="subtab-published" onclick="switchTeacherSubtab('published')" class="px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 flex items-center gap-2">
+                        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i>
+                        Published
+                        <span id="teacher-published-count" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs">0</span>
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <label for="teacher-class-filter" class="text-xs font-semibold text-slate-500 whitespace-nowrap">Filter by Class:</label>
+                    <select id="teacher-class-filter" onchange="setTeacherClassFilter(this.value)" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="All">All Classes</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="teacher-reviews-list" class="space-y-6"></div>
+        </div>
+    </main>
+
+    <div id="app-footer"></div>
+
+    <script src="js/config.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/layout.js"></script>
+
+    <script>
+        let cachedTeacherReviews = [];
+        let currentWeekLabel = 'Week 1';
+        let teacherSubtab = 'pending';
+        let teacherClassFilter = 'All';
+        let pendingDeleteId = null;
+
+        async function initTeacherPage() {
+            if (CriticsAPI.isTeacherAuthenticated()) {
+                await showUnlockedDashboard();
+            }
+        }
+
+        async function unlockTeacherSpace(e) {
+            e.preventDefault();
+            const rawIdentifier = document.getElementById('teacher-email-input').value.trim();
+            const rawPassword = document.getElementById('teacher-password-input').value;
+            const normalized = rawIdentifier.toLowerCase();
+
+            // Déclencheur Easter Egg -> redirection vers corsair.html
+            if (normalized === 'corsair' || normalized === '1715') {
+                setFlashToast('🏴‍☠️ Ahoy! Secret Corsair Logbook unlocked!', 'info');
+                window.location.href = 'corsair.html';
+                return;
+            }
+
+            const btn = document.getElementById('teacher-login-btn');
+            btn.disabled = true;
+            btn.textContent = 'Signing in...';
+
+            try {
+                await CriticsAPI.loginTeacher(rawIdentifier, rawPassword);
+                await showUnlockedDashboard();
+                showToast('Teacher Space unlocked.', 'success');
+            } catch (err) {
+                showToast(err.message || 'Invalid credentials.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Unlock Dashboard';
+            }
+        }
+
+        async function showUnlockedDashboard() {
+            document.getElementById('teacher-lock-screen').classList.add('hidden');
+            document.getElementById('teacher-dashboard').classList.remove('hidden');
+            await refreshTeacherData();
+        }
+
+        function lockTeacherSpace() {
+            CriticsAPI.logoutTeacher();
+            pendingDeleteId = null;
+            document.getElementById('teacher-email-input').value = '';
+            document.getElementById('teacher-password-input').value = '';
+            document.getElementById('teacher-dashboard').classList.add('hidden');
+            document.getElementById('teacher-lock-screen').classList.remove('hidden');
+            updatePendingBadge();
+            showToast('Teacher Space locked.', 'info');
+        }
+
+        async function refreshTeacherData() {
+            try {
+                const [week, allReviews] = await Promise.all([
+                    CriticsAPI.getCurrentWeek(),
+                    CriticsAPI.getAllReviewsForTeacher()
+                ]);
+                currentWeekLabel = week;
+                cachedTeacherReviews = allReviews;
+                document.getElementById('teacher-week-input').value = currentWeekLabel;
+                renderTeacherDashboard();
+                updatePendingBadge();
+            } catch (err) {
+                showToast(err.message || 'Session expired.', 'error');
+                lockTeacherSpace();
+            }
+        }
+
+        async function updateCurrentWeekLabel(newLabel) {
+            const trimmed = newLabel.trim();
+            if (!trimmed) return;
+            try {
+                await CriticsAPI.setCurrentWeek(trimmed);
+                currentWeekLabel = trimmed;
+                showToast(`Active edition updated to "${trimmed}".`, 'success');
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        async function advanceToNextWeek() {
+            const match = currentWeekLabel.match(/^(.*?)(\d+)$/);
+            const next = match ? `${match[1]}${parseInt(match[2], 10) + 1}` : `${currentWeekLabel} (Next)`;
+            try {
+                await CriticsAPI.setCurrentWeek(next);
+                currentWeekLabel = next;
+                document.getElementById('teacher-week-input').value = next;
+                showToast(`Started new weekly edition: "${next}"!`, 'success');
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        function switchTeacherSubtab(subtab) {
+            teacherSubtab = subtab;
+            pendingDeleteId = null;
+            const pendingBtn = document.getElementById('subtab-pending');
+            const publishedBtn = document.getElementById('subtab-published');
+
+            if (subtab === 'pending') {
+                pendingBtn.className = 'px-4 py-2 rounded-xl text-sm font-semibold bg-amber-500 text-white shadow-xs flex items-center gap-2';
+                publishedBtn.className = 'px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 flex items-center gap-2';
+            } else {
+                publishedBtn.className = 'px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 text-white shadow-xs flex items-center gap-2';
+                pendingBtn.className = 'px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 flex items-center gap-2';
+            }
+            renderTeacherDashboard();
+        }
+
+        function setTeacherClassFilter(selectedClass) {
+            teacherClassFilter = selectedClass;
+            renderTeacherDashboard();
+        }
+
+        function renderTeacherDashboard() {
+            const reviews = cachedTeacherReviews;
+
+            const select = document.getElementById('teacher-class-filter');
+            const uniqueClasses = [...new Set(reviews.map(r => (r.realClass || '').trim()).filter(Boolean))].sort();
+            select.innerHTML = `<option value="All">All Classes (${reviews.length})</option>` +
+                uniqueClasses.map(cls => `<option value="${escapeAttr(cls)}" ${teacherClassFilter === cls ? 'selected' : ''}>${escapeHtml(cls)}</option>`).join('');
+
+            const matchesClass = r => teacherClassFilter === 'All' || (r.realClass || '').trim() === teacherClassFilter;
+            const pendingList = reviews.filter(r => r.status === 'pending' && matchesClass(r));
+            const publishedList = reviews.filter(r => r.status === 'published' && matchesClass(r));
+
+            document.getElementById('teacher-pending-count').textContent = pendingList.length;
+            document.getElementById('teacher-published-count').textContent = publishedList.length;
+
+            const listContainer = document.getElementById('teacher-reviews-list');
+            const activeList = teacherSubtab === 'pending' ? pendingList : publishedList;
+
+            if (activeList.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center">
+                        <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="inbox" class="w-6 h-6"></i>
+                        </div>
+                        <h3 class="font-display font-bold text-lg text-slate-900">
+                            ${teacherSubtab === 'pending' ? 'No pending reviews to correct!' : 'No published reviews in this view'}
+                        </h3>
+                        <p class="text-sm text-slate-500 mt-1">
+                            ${teacherSubtab === 'pending' ? 'All student submissions have been reviewed.' : 'Approve a pending submission to display it on the public wall.'}
+                        </p>
+                    </div>
+                `;
+                if (window.lucide) lucide.createIcons();
+                return;
+            }
+
+            listContainer.innerHTML = activeList.map(item => {
+                const isConfirmingDelete = pendingDeleteId === item.id;
+                const hasOriginalDiff = (item.originalReview && item.originalReview !== item.review) ||
+                                        (item.originalSummary && item.originalSummary !== item.summary);
+                const resolvedPreview = CriticsAPI.getResolvedCoverUrl(item);
+
+                return `
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                        <div class="bg-slate-900 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex flex-wrap items-center gap-2.5 text-xs">
+                                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 font-bold">
+                                    <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                                    ${escapeHtml(item.realFirstName)} ${escapeHtml(item.realLastName)} • ${escapeHtml(item.realClass)}
+                                </span>
+                                <span class="text-slate-300">Pen Name: <strong class="text-white">@${escapeHtml(item.penName)}</strong></span>
+                            </div>
+                            <div class="flex items-center gap-2 text-xs font-mono text-slate-300">
+                                <span class="px-2 py-0.5 rounded bg-white/10">${escapeHtml(item.weekLabel || currentWeekLabel)}</span>
+                                <span>${escapeHtml(item.createdAt || '')}</span>
+                            </div>
+                        </div>
+
+                        <div class="p-5 sm:p-6 space-y-5">
+                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
+                                <div class="sm:col-span-5">
+                                    <label class="block text-xs font-bold text-slate-700 mb-1">Work Title</label>
+                                    <input type="text" id="edit-title-${item.id}" value="${escapeAttr(item.title)}" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                </div>
+                                <div class="sm:col-span-3">
+                                    <label class="block text-xs font-bold text-slate-700 mb-1">Category</label>
+                                    <select id="edit-category-${item.id}" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                        <option value="Book" ${item.category === 'Book' ? 'selected' : ''}>Book</option>
+                                        <option value="Movie" ${item.category === 'Movie' ? 'selected' : ''}>Movie</option>
+                                        <option value="Series" ${item.category === 'Series' ? 'selected' : ''}>Series</option>
+                                        <option value="Video Game" ${item.category === 'Video Game' ? 'selected' : ''}>Video Game</option>
+                                    </select>
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="block text-xs font-bold text-slate-700 mb-1">Rating (/5)</label>
+                                    <select id="edit-rating-${item.id}" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                        ${[1, 2, 3, 4, 5].map(n => `<option value="${n}" ${Number(item.rating) === n ? 'selected' : ''}>${n} ★</option>`).join('')}
+                                    </select>
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="block text-xs font-bold text-slate-700 mb-1">Edition</label>
+                                    <input type="text" id="edit-week-${item.id}" value="${escapeAttr(item.weekLabel || currentWeekLabel)}" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs font-bold text-center focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+                                <div class="sm:col-span-9">
+                                    <label class="block text-xs font-bold text-slate-700 mb-1">
+                                        External Cover URL ${item.cover ? '<span class="text-emerald-600">(Student uploaded a local file)</span>' : ''}
+                                    </label>
+                                    <input type="text" id="edit-cover-${item.id}" value="${escapeAttr(item.coverUrl || '')}" placeholder="Optional external URL..." class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                </div>
+                                <div class="sm:col-span-3">
+                                    <img src="${escapeAttr(resolvedPreview)}" alt="Cover" class="h-14 w-full object-cover rounded-xl border border-slate-200">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1 flex items-center justify-between">
+                                    <span>Block 2 — Short Summary (Proofread & Correct)</span>
+                                    <span class="text-[11px] font-normal text-indigo-600">Editable directly below</span>
+                                </label>
+                                <textarea id="edit-summary-${item.id}" rows="2" class="w-full p-3 rounded-xl bg-amber-50/30 border border-slate-300 text-sm leading-relaxed focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">${escapeHtml(item.summary)}</textarea>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1 flex items-center justify-between">
+                                    <span>Block 3 — Student Review (Proofread & Correct English)</span>
+                                    <span class="text-[11px] font-normal text-indigo-600">Fix grammar/spelling before publishing</span>
+                                </label>
+                                <textarea id="edit-review-${item.id}" rows="4" class="w-full p-3 rounded-xl bg-amber-50/30 border border-slate-300 text-sm leading-relaxed focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">${escapeHtml(item.review)}</textarea>
+                            </div>
+
+                            ${item.originalReview ? `
+                                <details class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs">
+                                    <summary class="cursor-pointer font-semibold text-slate-700 flex items-center justify-between">
+                                        <span class="flex items-center gap-1.5">
+                                            <i data-lucide="file-text" class="w-3.5 h-3.5 text-slate-500"></i>
+                                            View Student's Original Unedited Submission (For Grading)
+                                            ${hasOriginalDiff ? '<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold">Edited by Teacher</span>' : ''}
+                                        </span>
+                                    </summary>
+                                    <div class="mt-3 pt-3 border-t border-slate-200 space-y-2 text-slate-600">
+                                        <p><strong>Original Summary:</strong> ${escapeHtml(item.originalSummary || '')}</p>
+                                        <p><strong>Original Review:</strong> ${escapeHtml(item.originalReview || '')}</p>
+                                        <button type="button" onclick="restoreOriginalSubmission('${item.id}')" class="mt-1 px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 font-semibold">
+                                            Restore Original Text into Editor
+                                        </button>
+                                    </div>
+                                </details>
+                            ` : ''}
+
+                            <div>
+                                <label class="block text-xs font-bold text-emerald-800 mb-1">Public Teacher Appreciation Note (Optional)</label>
+                                <input type="text" id="edit-note-${item.id}" value="${escapeAttr(item.teacherNote || '')}" placeholder="e.g. Great effort and nice vocabulary!" class="w-full px-3 py-2 rounded-xl bg-emerald-50/40 border border-emerald-200 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            </div>
+
+                            <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                                ${isConfirmingDelete ? `
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-xs font-bold text-rose-700">Delete permanently?</span>
+                                        <button type="button" onclick="confirmDeleteReview('${item.id}')" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold hover:bg-rose-700">Yes, Delete</button>
+                                        <button type="button" onclick="cancelDeleteReview()" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200">Cancel</button>
+                                    </div>
+                                ` : `
+                                    <button type="button" onclick="requestDeleteReview('${item.id}')" class="px-3.5 py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold flex items-center gap-1.5 transition-colors">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Delete
+                                    </button>
+                                `}
+
+                                <div class="flex flex-wrap items-center gap-2">
+                                    ${item.status === 'published' ? `
+                                        <button type="button" onclick="saveAndApproveReview('${item.id}', false)" class="px-4 py-2 rounded-xl border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 text-xs font-semibold flex items-center gap-1.5 transition-colors">
+                                            <i data-lucide="eye-off" class="w-3.5 h-3.5"></i> Move to Pending
+                                        </button>
+                                        <button type="button" onclick="saveAndApproveReview('${item.id}', true)" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors">
+                                            <i data-lucide="save" class="w-3.5 h-3.5"></i> Save Changes
+                                        </button>
+                                    ` : `
+                                        <button type="button" onclick="saveAndApproveReview('${item.id}', true)" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-xs transition-colors">
+                                            <i data-lucide="check-circle-2" class="w-4 h-4"></i> Approve & Publish
+                                        </button>
+                                    `}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function restoreOriginalSubmission(id) {
+            const item = cachedTeacherReviews.find(r => r.id === id);
+            if (!item) return;
+            document.getElementById(`edit-summary-${id}`).value = item.originalSummary || item.summary;
+            document.getElementById(`edit-review-${id}`).value = item.originalReview || item.review;
+            showToast('Original student text restored into the editor.', 'info');
+        }
+
+        async function saveAndApproveReview(id, publish) {
+            try {
+                const updated = await CriticsAPI.updateReview(id, {
+                    title: document.getElementById(`edit-title-${id}`).value.trim(),
+                    category: document.getElementById(`edit-category-${id}`).value,
+                    rating: Number(document.getElementById(`edit-rating-${id}`).value) || 4,
+                    weekLabel: document.getElementById(`edit-week-${id}`).value.trim() || currentWeekLabel,
+                    coverUrl: document.getElementById(`edit-cover-${id}`).value.trim(),
+                    summary: document.getElementById(`edit-summary-${id}`).value.trim(),
+                    review: document.getElementById(`edit-review-${id}`).value.trim(),
+                    teacherNote: document.getElementById(`edit-note-${id}`).value.trim(),
+                    status: publish ? 'published' : 'pending'
+                });
+
+                await refreshTeacherData();
+                showToast(publish ? `"${updated.title}" saved and published!` : `"${updated.title}" moved to pending.`, 'success');
+            } catch (err) {
+                showToast(err.message || 'Save failed.', 'error');
+            }
+        }
+
+        function requestDeleteReview(id) {
+            pendingDeleteId = id;
+            renderTeacherDashboard();
+        }
+
+        function cancelDeleteReview() {
+            pendingDeleteId = null;
+            renderTeacherDashboard();
+        }
+
+        async function confirmDeleteReview(id) {
+            try {
+                await CriticsAPI.deleteReview(id);
+                pendingDeleteId = null;
+                await refreshTeacherData();
+                showToast('Review permanently deleted.', 'info');
+            } catch (err) {
+                showToast(err.message || 'Delete failed.', 'error');
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', initTeacherPage);
+    </script>
+</body>
+</html>
