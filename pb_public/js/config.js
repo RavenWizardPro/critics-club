@@ -5,7 +5,7 @@
 const APP_CONFIG = {
     classAccessCode: 'ENGLISH2026',      // Code secret communiqué aux élèves en classe
     localTeacherPin: '1234',             // Code provisoire avant connexion Admin PocketBase
-    pocketBaseUrl: 'https://critics-club-gordrie.pbcloud.app/_' ,
+    pocketBaseUrl: 'https://critics-club-gordrie.pbcloud.app' ,
     storageKeys: {
         reviews: 'critics_club_reviews_v2',
         votes: 'critics_club_votes_v2',
